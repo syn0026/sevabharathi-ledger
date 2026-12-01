@@ -1,0 +1,1652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Sevabharathi 2026 Ledger</title>
+
+  <!-- iOS Safari PWA Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Sevabharathi 26" />
+  <meta name="theme-color" content="#0f172a" />
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- SheetJS (xlsx) for 13-sheet Excel Workbook Export -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+
+  <!-- Dynamic Manifest & Touch Icon Injection for iPhone & Android Installability -->
+  <script>
+    (function setupPWA() {
+      const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+        <rect width="512" height="512" rx="112" fill="#0f172a"/>
+        <circle cx="256" cy="256" r="185" fill="#ea580c"/>
+        <path d="M232 146h48v86h86v48h-86v86h-48v-86h-86v-48h86z" fill="#ffffff"/>
+      </svg>`;
+      const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+
+      // Apple Touch Icon
+      const appleIcon = document.createElement('link');
+      appleIcon.rel = 'apple-touch-icon';
+      appleIcon.href = iconUrl;
+      document.head.appendChild(appleIcon);
+
+      // Dynamic Web App Manifest
+      const manifest = {
+        name: 'Sevabharathi Freezer & Ambulance 2026',
+        short_name: 'Sevabharathi 26',
+        description: '2026 Freezer & Ambulance Service Trip & Expense Ledger',
+        start_url: '.',
+        display: 'standalone',
+        background_color: '#0f172a',
+        theme_color: '#0f172a',
+        icons: [
+          { src: iconUrl, sizes: '192x192', type: 'image/svg+xml' },
+          { src: iconUrl, sizes: '512x512', type: 'image/svg+xml' }
+        ]
+      };
+      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+      const manifestLink = document.createElement('link');
+      manifestLink.rel = 'manifest';
+      manifestLink.href = URL.createObjectURL(manifestBlob);
+      document.head.appendChild(manifestLink);
+    })();
+  </script>
+
+  <style>
+    * {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background-color: #f1f5f9;
+      color: #0f172a;
+      overscroll-behavior-y: none;
+    }
+    .safe-top {
+      padding-top: max(0.75rem, env(safe-area-inset-top));
+    }
+    .safe-bottom {
+      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    }
+    .main-scroll {
+      padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+    }
+    /* Hide scrollbars on horizontal chip scrollers */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col select-none">
+
+  <!-- Sticky Top App Header -->
+  <header class="sticky top-0 z-30 bg-slate-900 text-white shadow-lg safe-top">
+    <div class="max-w-xl mx-auto px-4 pb-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-orange-600 flex items-center justify-center shrink-0 shadow-inner">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+        </div>
+        <div class="truncate">
+          <h1 class="text-base font-extrabold tracking-tight leading-tight truncate">SEVABHARATHI</h1>
+          <div class="flex items-center gap-1.5 mt-0.5">
+            <span id="liveSyncBadge" class="inline-flex items-center gap-1 text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30 px-2 py-0.5 rounded-full">
+              <span id="liveSyncDot" class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+              <span id="liveSyncText">CONNECTING LIVE...</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" onclick="handleInstallClick()" class="min-h-[40px] px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 text-xs font-bold text-white border border-white/15 flex items-center gap-1.5 shrink-0 transition">
+        <svg class="w-4 h-4 text-orange-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+        </svg>
+        <span>Install App</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Floating Toast Banner -->
+  <div id="toastBanner" class="fixed top-16 inset-x-0 z-40 hidden px-4 pointer-events-none">
+    <div class="max-w-md mx-auto bg-slate-900 text-white text-xs font-bold px-4 py-3 rounded-2xl shadow-xl border border-slate-700 flex items-center justify-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+      <span id="toastText">Saved!</span>
+    </div>
+  </div>
+
+  <!-- Main Scrollable Content -->
+  <main class="flex-1 max-w-xl w-full mx-auto px-4 pt-4 main-scroll">
+
+    <!-- ==================== TAB 1: NEW ENTRY ==================== -->
+    <section id="tab-entry" class="space-y-4">
+      <!-- Edit Mode Indicator Banner -->
+      <div id="editModeBanner" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-3 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-800">Editing Existing Entry</p>
+          <p id="editModeLabel" class="text-xs font-bold text-slate-800 truncate">--</p>
+        </div>
+        <button type="button" onclick="cancelEdit()" class="min-h-[36px] px-3 rounded-xl bg-white border border-amber-300 text-amber-900 text-xs font-bold shrink-0">
+          Cancel Edit
+        </button>
+      </div>
+
+      <!-- Mode Switcher: Freezer Trip vs General Expense -->
+      <div class="bg-slate-200/80 p-1.5 rounded-2xl grid grid-cols-2 gap-1.5">
+        <button type="button" id="btnModeTrip" onclick="setEntryMode('TRIP')" class="min-h-[48px] rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition bg-orange-600 text-white shadow">
+          <span>Freezer / Trip</span>
+        </button>
+        <button type="button" id="btnModeExpense" onclick="setEntryMode('EXPENSE')" class="min-h-[48px] rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition text-slate-700 hover:bg-white/60">
+          <span>General Expense</span>
+        </button>
+      </div>
+
+      <!-- Form A: Freezer / Ambulance Trip -->
+      <form id="tripForm" onsubmit="saveTripEntry(event)" class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1.5">Trip Date</label>
+            <input type="date" id="tripDate" required onchange="updateTripMonthBadge()" class="w-full min-h-[48px] px-3 rounded-xl bg-slate-50 border border-slate-300 text-sm font-bold text-slate-900 focus:outline-none focus:border-orange-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1.5">Ledger Sheet</label>
+            <div id="tripMonthBadge" class="w-full min-h-[48px] px-3 rounded-xl bg-orange-50 border border-orange-200 text-orange-800 text-sm font-extrabold flex items-center justify-center">
+              December 2026
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1.5">Place / Destination</label>
+          <input type="text" id="tripPlace" list="placesList" placeholder="e.g. POOVAPUZHA, NANNOOR..." required class="w-full min-h-[48px] px-3.5 rounded-xl bg-slate-50 border border-slate-300 text-sm font-bold uppercase text-slate-900 focus:outline-none focus:border-orange-500" />
+          <datalist id="placesList"></datalist>
+
+          <!-- One-Tap Frequent Place Chips -->
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pt-2">
+            <button type="button" onclick="fillInput('tripPlace','POOVAPUZHA')" class="shrink-0 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-orange-100 text-xs font-bold text-slate-700">POOVAPUZHA</button>
+            <button type="button" onclick="fillInput('tripPlace','NANNOOR')" class="shrink-0 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-orange-100 text-xs font-bold text-slate-700">NANNOOR</button>
+            <button type="button" onclick="fillInput('tripPlace','OTHERA')" class="shrink-0 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-orange-100 text-xs font-bold text-slate-700">OTHERA</button>
+            <button type="button" onclick="fillInput('tripPlace','KAVIYOOR')" class="shrink-0 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-orange-100 text-xs font-bold text-slate-700">KAVIYOOR</button>
+            <button type="button" onclick="fillInput('tripPlace','VALLAMKULAM')" class="shrink-0 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-orange-100 text-xs font-bold text-slate-700">VALLAMKULAM</button>
+            <button type="button" onclick="fillInput('tripPlace','NEERVILAKOM')" class="shrink-0 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-orange-100 text-xs font-bold text-slate-700">NEERVILAKOM</button>
+            <button type="button" onclick="fillInput('tripPlace','KUTTOOR')" class="shrink-0 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-orange-100 text-xs font-bold text-slate-700">KUTTOOR</button>
+          </div>
+        </div>
+
+        <!-- Total Income Input with Quick Chips -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-bold text-emerald-700">Total Income Received (₹)</label>
+            <div class="flex gap-1">
+              <button type="button" onclick="setNum('tripIncome', 4000)" class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[11px] font-bold border border-emerald-200">4000</button>
+              <button type="button" onclick="setNum('tripIncome', 4500)" class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[11px] font-bold border border-emerald-200">4500</button>
+              <button type="button" onclick="setNum('tripIncome', 5000)" class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[11px] font-bold border border-emerald-200">5000</button>
+            </div>
+          </div>
+          <input type="number" id="tripIncome" value="4000" min="0" step="1" oninput="recalcTripLive()" required class="w-full min-h-[50px] px-3.5 rounded-xl bg-emerald-50/60 border border-emerald-300 text-lg font-extrabold text-emerald-900 focus:outline-none focus:border-emerald-600" />
+        </div>
+
+        <!-- Pickup & Service Charge -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-xs font-bold text-slate-600">Pickup (₹)</label>
+              <div class="flex gap-1">
+                <button type="button" onclick="setNum('tripPickup', 1000)" class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold">1000</button>
+                <button type="button" onclick="setNum('tripPickup', 1200)" class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold">1200</button>
+              </div>
+            </div>
+            <input type="number" id="tripPickup" value="1000" min="0" step="1" oninput="recalcTripLive()" class="w-full min-h-[48px] px-3 rounded-xl bg-slate-50 border border-slate-300 text-base font-extrabold text-slate-900 focus:outline-none focus:border-orange-500" />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-xs font-bold text-slate-600">Service Chg (₹)</label>
+              <button type="button" onclick="setNum('tripService', 1000)" class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold">1000</button>
+            </div>
+            <input type="number" id="tripService" value="1000" min="0" step="1" oninput="recalcTripLive()" class="w-full min-h-[48px] px-3 rounded-xl bg-slate-50 border border-slate-300 text-base font-extrabold text-slate-900 focus:outline-none focus:border-orange-500" />
+          </div>
+        </div>
+
+        <!-- Optional Extra Expense / Remark -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1.5">Extra Cost (₹)</label>
+            <input type="number" id="tripExtraCost" value="0" min="0" step="1" oninput="recalcTripLive()" class="w-full min-h-[48px] px-3 rounded-xl bg-slate-50 border border-slate-300 text-base font-bold text-slate-900 focus:outline-none focus:border-orange-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1.5">Extra Remark</label>
+            <input type="text" id="tripExtraLabel" placeholder="e.g. PETROL, BATA" class="w-full min-h-[48px] px-3 rounded-xl bg-slate-50 border border-slate-300 text-xs font-bold uppercase text-slate-900 focus:outline-none focus:border-orange-500" />
+          </div>
+        </div>
+
+        <!-- Live Calculation Summary Box -->
+        <div class="bg-slate-900 text-white rounded-2xl p-3.5 grid grid-cols-3 gap-2 text-center">
+          <div>
+            <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Income</p>
+            <p id="liveTripIncome" class="text-sm sm:text-base font-extrabold text-emerald-400 mt-0.5">₹4,000</p>
+          </div>
+          <div class="border-x border-slate-700">
+            <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Total Exp</p>
+            <p id="liveTripExpense" class="text-sm sm:text-base font-extrabold text-rose-400 mt-0.5">₹2,000</p>
+          </div>
+          <div>
+            <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Net Balance</p>
+            <p id="liveTripBalance" class="text-sm sm:text-base font-extrabold text-orange-400 mt-0.5">₹2,000</p>
+          </div>
+        </div>
+
+        <button type="submit" id="btnSaveTrip" class="w-full min-h-[54px] bg-orange-600 hover:bg-orange-500 active:scale-[0.99] text-white font-extrabold text-base rounded-2xl shadow-lg shadow-orange-600/25 transition flex items-center justify-center gap-2">
+          <span>Save Trip Entry</span>
+        </button>
+      </form>
+
+      <!-- Form B: General Expense -->
+      <form id="expenseForm" onsubmit="saveExpenseEntry(event)" class="hidden bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1.5">Expense Date</label>
+            <input type="date" id="expDate" required onchange="updateExpMonthBadge()" class="w-full min-h-[48px] px-3 rounded-xl bg-slate-50 border border-slate-300 text-sm font-bold text-slate-900 focus:outline-none focus:border-slate-800" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1.5">Ledger Sheet</label>
+            <div id="expMonthBadge" class="w-full min-h-[48px] px-3 rounded-xl bg-slate-100 border border-slate-300 text-slate-800 text-sm font-extrabold flex items-center justify-center">
+              December 2026
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1.5">Expense Particular / Reason</label>
+          <input type="text" id="expParticular" list="particularsList" placeholder="e.g. TYRE EMI, KSEB BILL, RECHARGE..." required class="w-full min-h-[48px] px-3.5 rounded-xl bg-slate-50 border border-slate-300 text-sm font-bold uppercase text-slate-900 focus:outline-none focus:border-slate-800" />
+          <datalist id="particularsList"></datalist>
+
+          <!-- Frequent Expense Chips -->
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pt-2">
+            <button type="button" onclick="fillInput('expParticular','TYRE EMI')" class="shrink-0 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">TYRE EMI</button>
+            <button type="button" onclick="fillInput('expParticular','KSEB BILL')" class="shrink-0 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">KSEB BILL</button>
+            <button type="button" onclick="fillInput('expParticular','MOBILE RECHARGE')" class="shrink-0 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">MOBILE RECHARGE</button>
+            <button type="button" onclick="fillInput('expParticular','GENERATOR SERVICE')" class="shrink-0 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">GENERATOR SERVICE</button>
+            <button type="button" onclick="fillInput('expParticular','BOUQUET')" class="shrink-0 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">BOUQUET</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-rose-700 mb-1.5">Expense Amount (₹)</label>
+          <input type="number" id="expAmount" placeholder="0" min="1" step="1" required class="w-full min-h-[52px] px-3.5 rounded-xl bg-rose-50/60 border border-rose-300 text-xl font-extrabold text-rose-900 focus:outline-none focus:border-rose-600" />
+        </div>
+
+        <button type="submit" id="btnSaveExpense" class="w-full min-h-[54px] bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-extrabold text-base rounded-2xl shadow-lg transition flex items-center justify-center gap-2">
+          <span>Save General Expense</span>
+        </button>
+      </form>
+    </section>
+
+    <!-- ==================== TAB 2: MONTHLY LEDGER ==================== -->
+    <section id="tab-ledger" class="hidden space-y-4">
+      <!-- Month & Search Filter Bar -->
+      <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Select Month</label>
+            <select id="ledgerMonthFilter" onchange="renderLedger()" class="w-full min-h-[46px] px-3 rounded-xl bg-slate-50 border border-slate-300 text-sm font-extrabold text-slate-900">
+              <option value="ALL">All Year 2026</option>
+              <option value="January">January 2026</option>
+              <option value="February">February 2026</option>
+              <option value="March">March 2026</option>
+              <option value="April">April 2026</option>
+              <option value="May">May 2026</option>
+              <option value="June">June 2026</option>
+              <option value="July">July 2026</option>
+              <option value="August">August 2026</option>
+              <option value="September">September 2026</option>
+              <option value="October">October 2026</option>
+              <option value="November" selected>November 2026</option>
+              <option value="December">December 2026</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Search Place / Item</label>
+            <input type="text" id="ledgerSearch" oninput="renderLedger()" placeholder="Search..." class="w-full min-h-[46px] px-3 rounded-xl bg-slate-50 border border-slate-300 text-sm font-semibold text-slate-900" />
+          </div>
+        </div>
+
+        <!-- Type Filter Pills -->
+        <div class="flex gap-2">
+          <button type="button" id="filterPillAll" onclick="setLedgerTypeFilter('ALL')" class="flex-1 min-h-[40px] rounded-xl text-xs font-bold bg-slate-900 text-white">All Entries</button>
+          <button type="button" id="filterPillTrip" onclick="setLedgerTypeFilter('TRIP')" class="flex-1 min-h-[40px] rounded-xl text-xs font-bold bg-slate-100 text-slate-700">Trips Only</button>
+          <button type="button" id="filterPillExp" onclick="setLedgerTypeFilter('EXPENSE')" class="flex-1 min-h-[40px] rounded-xl text-xs font-bold bg-slate-100 text-slate-700">Expenses Only</button>
+        </div>
+      </div>
+
+      <!-- Month Summary Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <div class="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-xs">
+          <p class="text-[11px] font-bold text-slate-400">Income</p>
+          <p id="ledgerSumIncome" class="text-base font-extrabold text-emerald-600 mt-0.5">₹0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-xs">
+          <p class="text-[11px] font-bold text-slate-400">Expense</p>
+          <p id="ledgerSumExpense" class="text-base font-extrabold text-rose-600 mt-0.5">₹0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-xs">
+          <p class="text-[11px] font-bold text-slate-400">Balance</p>
+          <p id="ledgerSumBalance" class="text-base font-extrabold text-slate-900 mt-0.5">₹0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-xs">
+          <p class="text-[11px] font-bold text-slate-400">Total Trips</p>
+          <p id="ledgerSumTrips" class="text-base font-extrabold text-orange-600 mt-0.5">0</p>
+        </div>
+      </div>
+
+      <!-- Ledger Entries List -->
+      <div id="ledgerListContainer" class="space-y-2.5"></div>
+    </section>
+
+    <!-- ==================== TAB 3: MASTER SUMMARY ==================== -->
+    <section id="tab-master" class="hidden space-y-4">
+      <!-- Annual Hero Banner -->
+      <div class="bg-slate-900 text-white rounded-3xl p-5 shadow-md space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-wider text-orange-400">2026 Annual Overview</p>
+            <h2 class="text-lg font-extrabold mt-0.5">Sevabharathi Master Summary</h2>
+          </div>
+          <span id="masterYearTripsBadge" class="bg-orange-600 text-white text-xs font-extrabold px-3 py-1 rounded-full">59 Trips</span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 pt-1">
+          <div class="bg-white/10 rounded-2xl p-3">
+            <p class="text-[11px] text-slate-300 font-semibold">Year Income</p>
+            <p id="masterYearIncome" class="text-sm sm:text-base font-extrabold text-emerald-400 mt-1">₹2,43,500</p>
+          </div>
+          <div class="bg-white/10 rounded-2xl p-3">
+            <p class="text-[11px] text-slate-300 font-semibold">Year Expense</p>
+            <p id="masterYearExpense" class="text-sm sm:text-base font-extrabold text-rose-400 mt-1">₹1,74,250</p>
+          </div>
+          <div class="bg-white/10 rounded-2xl p-3">
+            <p class="text-[11px] text-slate-300 font-semibold">Net Balance</p>
+            <p id="masterYearBalance" class="text-sm sm:text-base font-extrabold text-orange-400 mt-1">₹69,250</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Visual Monthly Income vs Expense Bar Breakdown -->
+      <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-extrabold text-slate-900">Monthly Income vs Expense</h3>
+          <div class="flex items-center gap-3 text-[11px] font-bold">
+            <span class="flex items-center gap-1 text-emerald-700"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span>Income</span>
+            <span class="flex items-center gap-1 text-rose-700"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500 inline-block"></span>Expense</span>
+          </div>
+        </div>
+        <div id="masterBarsContainer" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Master 12-Month Table (Matches Excel Master Sheet) -->
+      <div class="bg-white rounded-3xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+          <h3 class="text-sm font-extrabold text-slate-900">12-Month Master Table</h3>
+          <span class="text-[11px] font-medium text-slate-400">Tap row to view month</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-[11px] font-extrabold uppercase tracking-wider text-slate-600 border-b border-slate-200">
+                <th class="py-2.5 px-3">Month</th>
+                <th class="py-2.5 px-2 text-right">Income</th>
+                <th class="py-2.5 px-2 text-right">Expense</th>
+                <th class="py-2.5 px-2 text-right">Balance</th>
+                <th class="py-2.5 px-3 text-center">Trips</th>
+              </tr>
+            </thead>
+            <tbody id="masterTableBody" class="divide-y divide-slate-100 text-xs font-semibold"></tbody>
+            <tfoot id="masterTableFoot" class="bg-slate-900 text-white text-xs font-extrabold"></tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: EXPORT & BACKUP ==================== -->
+    <section id="tab-export" class="hidden space-y-4">
+      <!-- Primary Excel Export Card -->
+      <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/80 space-y-4">
+        <div class="flex items-start gap-3.5">
+          <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">Export 2026 Excel Workbook</h2>
+            <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+              Generates <span class="font-bold text-slate-700">2026_SEVABHARATHI_FREEZER.xlsx</span> with all 13 sheets (<span class="font-semibold">Master</span> + <span class="font-semibold">January</span> through <span class="font-semibold">December</span>) ready for WhatsApp sharing or printing.
+            </p>
+          </div>
+        </div>
+
+        <button type="button" onclick="exportToExcel()" class="w-full min-h-[54px] bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-extrabold text-base rounded-2xl shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span>Download Excel (.xlsx)</span>
+        </button>
+      </div>
+
+      <!-- JSON Backup & Restore -->
+      <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/80 space-y-3.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-extrabold text-slate-900">Phone Backup & Restore (JSON)</h3>
+          <span id="deviceUserIdBadge" class="text-[10px] font-mono bg-slate-100 text-slate-500 px-2 py-1 rounded-lg">Sync ID: --</span>
+        </div>
+        <p class="text-xs text-slate-500 leading-relaxed">
+          Save a backup copy to your iPhone Files or Android Downloads, or restore a previously saved backup file to the live shared ledger.
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button type="button" onclick="downloadJsonBackup()" class="min-h-[48px] bg-slate-900 text-white font-bold text-sm rounded-xl px-4 flex items-center justify-center gap-2 active:scale-95">
+            <span>Backup JSON</span>
+          </button>
+          <label class="min-h-[48px] bg-slate-100 border border-slate-300 text-slate-800 font-bold text-sm rounded-xl px-4 flex items-center justify-center gap-2 cursor-pointer active:scale-95">
+            <span>Restore JSON</span>
+            <input type="file" accept=".json,application/json" onchange="restoreJsonBackup(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Reset to Original 2026 Dataset -->
+      <div class="bg-white rounded-3xl p-5 shadow-sm border border-rose-200/80 space-y-3">
+        <h3 class="text-sm font-extrabold text-rose-700">Reset Ledger Data</h3>
+        <p class="text-xs text-slate-500 leading-relaxed">
+          Restore the exact 105 pre-loaded records from the original 2026 Excel sheet (Income ₹2,43,500 • Expense ₹1,74,250 • Balance ₹69,250).
+        </p>
+        <button type="button" onclick="openResetModal()" class="w-full min-h-[48px] bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-sm rounded-xl transition active:scale-95">
+          Reset to Original 2026 Data
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Tab Bar Navigation -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_20px_rgba(15,23,42,0.06)] safe-bottom">
+    <div class="max-w-xl mx-auto grid grid-cols-4 gap-1 px-2 pt-1.5">
+      <button type="button" onclick="switchTab('entry')" id="nav-entry" class="min-h-[54px] rounded-2xl flex flex-col items-center justify-center gap-1 text-orange-600 bg-orange-50 font-bold transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+        </svg>
+        <span class="text-[11px]">New Entry</span>
+      </button>
+
+      <button type="button" onclick="switchTab('ledger')" id="nav-ledger" class="min-h-[54px] rounded-2xl flex flex-col items-center justify-center gap-1 text-slate-500 font-semibold transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+        </svg>
+        <span class="text-[11px]">Ledger</span>
+      </button>
+
+      <button type="button" onclick="switchTab('master')" id="nav-master" class="min-h-[54px] rounded-2xl flex flex-col items-center justify-center gap-1 text-slate-500 font-semibold transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+        </svg>
+        <span class="text-[11px]">Master</span>
+      </button>
+
+      <button type="button" onclick="switchTab('export')" id="nav-export" class="min-h-[54px] rounded-2xl flex flex-col items-center justify-center gap-1 text-slate-500 font-semibold transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+        </svg>
+        <span class="text-[11px]">Export</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Custom Modal: Install App Instructions (iPhone / Android) -->
+  <div id="installModal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold text-slate-900">Install on Your Phone</h3>
+        <button type="button" onclick="closeModal('installModal')" class="w-9 h-9 rounded-full bg-slate-100 text-slate-600 font-bold flex items-center justify-center">✕</button>
+      </div>
+      <div class="space-y-3 text-sm text-slate-700">
+        <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-1.5">
+          <p class="font-extrabold text-slate-900">iPhone (Safari)</p>
+          <p class="text-xs leading-relaxed">1. Tap the <span class="font-bold text-orange-600">Share</span> button (<span class="inline-block border border-slate-300 px-1.5 rounded">↑</span>) at the bottom of Safari.</p>
+          <p class="text-xs leading-relaxed">2. Scroll down and tap <span class="font-bold text-slate-900">"Add to Home Screen"</span>, then tap <span class="font-bold">Add</span>.</p>
+        </div>
+        <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-1.5">
+          <p class="font-extrabold text-slate-900">Android (Chrome)</p>
+          <p class="text-xs leading-relaxed">1. Tap the <span class="font-bold text-orange-600">⋮ Menu</span> in the top-right corner of Chrome.</p>
+          <p class="text-xs leading-relaxed">2. Tap <span class="font-bold text-slate-900">"Install app"</span> or <span class="font-bold text-slate-900">"Add to Home screen"</span>.</p>
+        </div>
+      </div>
+      <button type="button" onclick="closeModal('installModal')" class="w-full min-h-[48px] bg-orange-600 text-white font-bold rounded-2xl">Got It</button>
+    </div>
+  </div>
+
+  <!-- Custom Modal: Delete Confirmation -->
+  <div id="deleteModal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl space-y-4">
+      <h3 class="text-lg font-extrabold text-slate-900">Delete Entry?</h3>
+      <p id="deleteModalDesc" class="text-sm text-slate-600 leading-relaxed">Are you sure you want to remove this record from the 2026 ledger?</p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="closeModal('deleteModal')" class="min-h-[48px] bg-slate-100 text-slate-800 font-bold rounded-2xl">Cancel</button>
+        <button type="button" onclick="confirmDeleteEntry()" class="min-h-[48px] bg-rose-600 text-white font-bold rounded-2xl">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Modal: Reset Confirmation -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl space-y-4">
+      <h3 class="text-lg font-extrabold text-rose-700">Reset Live Ledger to Original 2026 Data?</h3>
+      <p class="text-sm text-slate-600 leading-relaxed">This will replace the live shared records across all connected devices with the original 105 records from the 2026 Excel workbook.</p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="closeModal('resetModal')" class="min-h-[48px] bg-slate-100 text-slate-800 font-bold rounded-2xl">Cancel</button>
+        <button type="button" onclick="confirmResetData()" class="min-h-[48px] bg-rose-600 text-white font-bold rounded-2xl">Reset Now</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // ==================== CONSTANTS & INITIAL 2026 DATASET ====================
+    const MONTHS = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December'
+    ];
+    const COLLECTION_NAME = 'sevabharathi_2026_entries';
+
+    const INITIAL_2026_RECORDS = [
+      {"id":"jan_0","type":"TRIP","date":"2026-01-05","month":"January","place":"KALLUPARA","pickup":1000,"serviceCharge":800,"extraCost":0,"extraLabel":"","totalIncome":4000,"totalExpense":1800,"balance":2200},
+      {"id":"jan_6","type":"EXPENSE","date":"2026-01-13","month":"January","place":"EXPENSE","particular":"PENDRIVE","amount":420},
+      {"id":"jan_8","type":"EXPENSE","date":"2026-01-14","month":"January","place":"EXPENSE","particular":"AMBULANCE NUMBER RECHARGE","amount":699},
+      {"id":"jan_10","type":"TRIP","date":"2026-01-14","month":"January","place":"POOVAPUZHA","pickup":1000,"serviceCharge":800,"extraCost":0,"extraLabel":"","totalIncome":4000,"totalExpense":1800,"balance":2200},
+      {"id":"jan_16","type":"TRIP","date":"2026-01-22","month":"January","place":"NANNOOR","pickup":1000,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":4000,"totalExpense":2000,"balance":2000},
+      {"id":"jan_22","type":"EXPENSE","date":"2026-01-22","month":"January","place":"EXPENSE","particular":"KSEB BILL","amount":363},
+      {"id":"jan_23","type":"EXPENSE","date":"2026-01-22","month":"January","place":"EXPENSE","particular":"TYRE EMI","amount":4737},
+      {"id":"jan_25","type":"EXPENSE","date":"2026-01-26","month":"January","place":"EXPENSE","particular":"KODI MUND","amount":130},
+      {"id":"jan_27","type":"TRIP","date":"2026-01-30","month":"January","place":"MARAMANNU","pickup":1200,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":4500,"totalExpense":2200,"balance":2300},
+      {"id":"jan_33","type":"TRIP","date":"2026-01-31","month":"January","place":"ALAPADU","pickup":500,"serviceCharge":1000,"extraCost":500,"extraLabel":"AMBULANCE DRIVER BATA","totalIncome":4500,"totalExpense":2000,"balance":2500},
+      {"id":"feb_0","type":"TRIP","date":"2026-02-02","month":"February","place":"VENPALA","pickup":1200,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":4000,"totalExpense":2200,"balance":1800},
+      {"id":"feb_6","type":"EXPENSE","date":"2026-02-02","month":"February","place":"EXPENSE","particular":"BED TRANSPORTATION","amount":200},
+      {"id":"feb_8","type":"EXPENSE","date":"2026-02-02","month":"February","place":"EXPENSE","particular":"സൊക്ക്","amount":250},
+      {"id":"feb_10","type":"TRIP","date":"2026-02-04","month":"February","place":"POOVAPUZHA","pickup":1000,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":0,"totalExpense":2000,"balance":0},
+      {"id":"feb_16","type":"TRIP","date":"2026-02-08","month":"February","place":"AANJILITHANAM","pickup":1000,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":4000,"totalExpense":2000,"balance":2000},
+      {"id":"feb_22","type":"EXPENSE","date":"2026-02-10","month":"February","place":"EXPENSE","particular":"SANDISK","amount":550},
+      {"id":"feb_24","type":"EXPENSE","date":"2026-02-11","month":"February","place":"EXPENSE","particular":"SEVANAM","amount":2000},
+      {"id":"feb_26","type":"TRIP","date":"2026-02-11","month":"February","place":"NEERVILAKOM","pickup":1300,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":4500,"totalExpense":2300,"balance":2200},
+      {"id":"feb_32","type":"TRIP","date":"2026-02-13","month":"February","place":"KAKKANADU","pickup":0,"serviceCharge":1000,"extraCost":1380,"extraLabel":"AMBULANCE, PETROL","totalIncome":4500,"totalExpense":2380,"balance":2120},
+      {"id":"feb_39","type":"EXPENSE","date":"2026-02-14","month":"February","place":"EXPENSE","particular":"FLEX PRINTING","amount":1200},
+      {"id":"feb_40","type":"EXPENSE","date":"2026-02-14","month":"February","place":"EXPENSE","particular":"PIPE","amount":530},
+      {"id":"feb_41","type":"EXPENSE","date":"2026-02-14","month":"February","place":"EXPENSE","particular":"END CAP, SOLVENT ETC","amount":943},
+      {"id":"feb_43","type":"EXPENSE","date":"2026-02-15","month":"February","place":"EXPENSE","particular":"PETROL FOR ROAD VELLAM NANAKKAL","amount":1000},
+      {"id":"feb_44","type":"EXPENSE","date":"2026-02-15","month":"February","place":"EXPENSE","particular":"PETROL FOR ROAD VELLAM NANAKKAL","amount":1000},
+      {"id":"feb_45","type":"EXPENSE","date":"2026-02-15","month":"February","place":"EXPENSE","particular":"PUMP RENT","amount":1500},
+      {"id":"feb_46","type":"EXPENSE","date":"2026-02-15","month":"February","place":"EXPENSE","particular":"WATER SUPPLY","amount":4000},
+      {"id":"feb_48","type":"TRIP","date":"2026-02-21","month":"February","place":"THIRUVALLA","pickup":1200,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":4500,"totalExpense":2200,"balance":2300},
+      {"id":"feb_54","type":"TRIP","date":"2026-02-22","month":"February","place":"OTHERA","pickup":1000,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":4000,"totalExpense":2000,"balance":2000},
+      {"id":"feb_60","type":"EXPENSE","date":"2026-02-23","month":"February","place":"EXPENSE","particular":"SPONGE WHEEL & SOAP","amount":220},
+      {"id":"feb_62","type":"TRIP","date":"2026-02-24","month":"February","place":"KALLOOPARA","pickup":1000,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":4000,"totalExpense":2000,"balance":2000},
+      {"id":"feb_68","type":"EXPENSE","date":"2026-02-28","month":"February","place":"EXPENSE","particular":"CURE PULSE OXIMETER","amount":1599},
+      {"id":"feb_69","type":"EXPENSE","date":"2026-02-28","month":"February","place":"EXPENSE","particular":"TYRE EMI","amount":4737},
+      {"id":"mar_0","type":"TRIP","date":"2026-03-02","month":"March","place":"KAVIYOOR","pickup":1000,"serviceCharge":1000,"extraCost":500,"extraLabel":"AMBULANCE","totalIncome":2500,"totalExpense":2500,"balance":0},
+      {"id":"mar_7","type":"TRIP","date":"2026-03-03","month":"March","place":"KAVUNKALPADI","pickup":800,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":4000,"totalExpense":1800,"balance":2200},
+      {"id":"mar_13","type":"EXPENSE","date":"2026-03-07","month":"March","place":"EXPENSE","particular":"WATER BILL","amount":4235},
+      {"id":"mar_14","type":"EXPENSE","date":"2026-03-07","month":"March","place":"EXPENSE","particular":"PAINT REMOVER","amount":240},
+      {"id":"mar_16","type":"TRIP","date":"2026-03-07","month":"March","place":"KANNANKARA MODI","pickup":1000,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":4000,"totalExpense":2000,"balance":2000},
+      {"id":"mar_22","type":"TRIP","date":"2026-03-08","month":"March","place":"PAZHAYAKAVU","pickup":1000,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":4000,"totalExpense":2000,"balance":2000},
+      {"id":"mar_28","type":"TRIP","date":"2026-03-20","month":"March","place":"NJAALIKANDAM","pickup":1000,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":4000,"totalExpense":2000,"balance":2000},
+      {"id":"mar_34","type":"TRIP","date":"2026-03-27","month":"March","place":"KAVIYOOR","pickup":1000,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":4000,"totalExpense":2000,"balance":2000},
+      {"id":"mar_40","type":"TRIP","date":"2026-03-27","month":"March","place":"MAVELIKARA","pickup":200,"serviceCharge":0,"extraCost":0,"extraLabel":"","totalIncome":0,"totalExpense":200,"balance":0},
+      {"id":"mar_42","type":"TRIP","date":"2026-03-29","month":"March","place":"OTHERA","pickup":1000,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":4000,"totalExpense":2000,"balance":2000},
+      {"id":"mar_48","type":"EXPENSE","date":"2026-03-29","month":"March","place":"EXPENSE","particular":"PONGALA EXPENSES","amount":4253},
+      {"id":"mar_49","type":"EXPENSE","date":"2026-03-29","month":"March","place":"EXPENSE","particular":"TYRE EMI","amount":4737},
+      {"id":"apr_0","type":"TRIP","date":"2026-04-05","month":"April","place":"NJAALIKANDAM","pickup":1000,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":4000,"totalExpense":2000,"balance":2000},
+      {"id":"apr_6","type":"TRIP","date":"2026-04-07","month":"April","place":"UNSPECIFIED","pickup":1000,"serviceCharge":1000,"extraCost":500,"extraLabel":"GENERATOR RENT","totalIncome":4000,"totalExpense":2500,"balance":1500},
+      {"id":"apr_13","type":"TRIP","date":"2026-04-16","month":"April","place":"NANNOOR","pickup":800,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":3500,"totalExpense":1800,"balance":1700},
+      {"id":"apr_19","type":"TRIP","date":"2026-04-18","month":"April","place":"PUTHUKULAMKARA","pickup":1000,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":4000,"totalExpense":2000,"balance":2000},
+      {"id":"apr_25","type":"TRIP","date":"2026-04-19","month":"April","place":"AMBATTUBHAGAM","pickup":1000,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":4000,"totalExpense":2000,"balance":2000},
+      {"id":"apr_31","type":"TRIP","date":"2026-04-21","month":"April","place":"NANNOOR","pickup":1000,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":3500,"totalExpense":2000,"balance":1500},
+      {"id":"apr_37","type":"TRIP","date":"2026-04-26","month":"April","place":"POOVAPUZHA","pickup":1000,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":4500,"totalExpense":2000,"balance":2500},
+      {"id":"may_0","type":"TRIP","date":"2026-05-01","month":"May","place":"OTHERA","pickup":1000,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":4000,"totalExpense":2000,"balance":2000},
+      {"id":"may_6","type":"TRIP","date":"2026-05-02","month":"May","place":"NELLIMALA","pickup":1000,"serviceCharge":1000,"extraCost":170,"extraLabel":"DETTOL","totalIncome":4000,"totalExpense":2170,"balance":1830},
+      {"id":"may_13","type":"TRIP","date":"2026-05-26","month":"May","place":"ALAPADU","pickup":1000,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":4000,"totalExpense":2000,"balance":2000},
+      {"id":"may_19","type":"TRIP","date":"2026-05-28","month":"May","place":"VALLAMKULAM","pickup":1000,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":4500,"totalExpense":2000,"balance":2500},
+      {"id":"may_25","type":"EXPENSE","date":"2026-05-29","month":"May","place":"EXPENSE","particular":"SEVABHARATHI ROOM CLEANING EQUIPMENTS, FOOD, ETC","amount":1117},
+      {"id":"jun_0","type":"TRIP","date":"2026-06-04","month":"June","place":"THUKALASHERRY","pickup":1200,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":4500,"totalExpense":2200,"balance":2300},
+      {"id":"jun_6","type":"TRIP","date":"2026-06-14","month":"June","place":"NJALIKNADAM","pickup":1000,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":4500,"totalExpense":2000,"balance":2500},
+      {"id":"jun_12","type":"TRIP","date":"2026-06-21","month":"June","place":"KAVIYOOR","pickup":1000,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":4500,"totalExpense":2000,"balance":2500},
+      {"id":"jun_18","type":"TRIP","date":"2026-06-22","month":"June","place":"POOVAPUZHA","pickup":1000,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":4000,"totalExpense":2000,"balance":2000},
+      {"id":"jun_24","type":"EXPENSE","date":"2026-06-22","month":"June","place":"EXPENSE","particular":"CLOCK","amount":2250},
+      {"id":"jun_26","type":"TRIP","date":"2026-06-22","month":"June","place":"NANNOOR","pickup":800,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":2000,"totalExpense":1800,"balance":200},
+      {"id":"jun_32","type":"TRIP","date":"2026-06-25","month":"June","place":"KONNI","pickup":0,"serviceCharge":0,"extraCost":0,"extraLabel":"TOTAL INCOME C/O RIJO","totalIncome":2500,"totalExpense":0,"balance":2500},
+      {"id":"jun_34","type":"TRIP","date":"2026-06-28","month":"June","place":"KUTTOOR","pickup":1200,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":4500,"totalExpense":2200,"balance":2300},
+      {"id":"jul_0","type":"TRIP","date":"2026-07-05","month":"July","place":"KUTTOOR","pickup":1200,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":4000,"totalExpense":2200,"balance":1800},
+      {"id":"jul_6","type":"TRIP","date":"2026-07-09","month":"July","place":"VALLAMKULAM","pickup":1000,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":4000,"totalExpense":2000,"balance":2000},
+      {"id":"jul_12","type":"TRIP","date":"2026-07-09","month":"July","place":"KAVIYOOR","pickup":0,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":3000,"totalExpense":1000,"balance":2000},
+      {"id":"jul_17","type":"TRIP","date":"2026-07-22","month":"July","place":"KARIMPUMKAVALA","pickup":1500,"serviceCharge":0,"extraCost":0,"extraLabel":"","totalIncome":4500,"totalExpense":1500,"balance":3000},
+      {"id":"jul_22","type":"EXPENSE","date":"2026-07-24","month":"July","place":"EXPENSE","particular":"AC DC CONVERTER","amount":2475},
+      {"id":"jul_23","type":"EXPENSE","date":"2026-07-24","month":"July","place":"EXPENSE","particular":"MOBILE RECHARGE","amount":220},
+      {"id":"jul_24","type":"EXPENSE","date":"2026-07-24","month":"July","place":"EXPENSE","particular":"KSEB BILL","amount":297},
+      {"id":"jul_25","type":"EXPENSE","date":"2026-07-24","month":"July","place":"EXPENSE","particular":"MOBILE RECHARGE","amount":550},
+      {"id":"jul_26","type":"EXPENSE","date":"2026-07-24","month":"July","place":"EXPENSE","particular":"COVER","amount":250},
+      {"id":"jul_27","type":"EXPENSE","date":"2026-07-24","month":"July","place":"EXPENSE","particular":"COVER PRINTING","amount":500},
+      {"id":"jul_28","type":"EXPENSE","date":"2026-07-24","month":"July","place":"EXPENSE","particular":"VISITING CARD PRINTING","amount":650},
+      {"id":"jul_30","type":"TRIP","date":"2026-07-30","month":"July","place":"NEERVILAKOM","pickup":1500,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":5000,"totalExpense":2500,"balance":2500},
+      {"id":"aug_0","type":"EXPENSE","date":"2026-08-06","month":"August","place":"EXPENSE","particular":"BOUQUET","amount":250},
+      {"id":"aug_2","type":"TRIP","date":"2026-08-07","month":"August","place":"THENGELI","pickup":1300,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":4500,"totalExpense":2300,"balance":2200},
+      {"id":"aug_8","type":"EXPENSE","date":"2026-08-08","month":"August","place":"EXPENSE","particular":"DASH EYE","amount":4300},
+      {"id":"aug_10","type":"TRIP","date":"2026-08-11","month":"August","place":"THENGELI","pickup":1000,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":4000,"totalExpense":2000,"balance":2000},
+      {"id":"aug_16","type":"TRIP","date":"2026-08-19","month":"August","place":"NEERVILAKOM","pickup":1500,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":5000,"totalExpense":2500,"balance":2500},
+      {"id":"sep_0","type":"TRIP","date":"2026-09-01","month":"September","place":"UNSPECIFIED","pickup":1000,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":4500,"totalExpense":2000,"balance":2500},
+      {"id":"sep_6","type":"TRIP","date":"2026-09-13","month":"September","place":"OTHERA","pickup":1700,"serviceCharge":500,"extraCost":0,"extraLabel":"","totalIncome":5000,"totalExpense":2200,"balance":2800},
+      {"id":"sep_12","type":"TRIP","date":"2026-09-14","month":"September","place":"THOTTAPUZHA","pickup":1200,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":4500,"totalExpense":2200,"balance":2300},
+      {"id":"sep_17","type":"EXPENSE","date":"2026-09-17","month":"September","place":"EXPENSE","particular":"STOP N SHOP","amount":543},
+      {"id":"sep_18","type":"EXPENSE","date":"2026-09-17","month":"September","place":"EXPENSE","particular":"ICE CUBE","amount":100},
+      {"id":"sep_19","type":"EXPENSE","date":"2026-09-17","month":"September","place":"EXPENSE","particular":"TANG","amount":300},
+      {"id":"sep_21","type":"EXPENSE","date":"2026-09-20","month":"September","place":"EXPENSE","particular":"MOBILE RECHARGE","amount":220},
+      {"id":"sep_23","type":"EXPENSE","date":"2026-09-25","month":"September","place":"EXPENSE","particular":"MOBILE RECHARGE","amount":362},
+      {"id":"sep_25","type":"TRIP","date":"2026-09-27","month":"September","place":"VALLAMKULAM","pickup":1000,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":4000,"totalExpense":2000,"balance":2000},
+      {"id":"sep_30","type":"EXPENSE","date":"2026-09-28","month":"September","place":"EXPENSE","particular":"BOUQUET","amount":250},
+      {"id":"oct_0","type":"TRIP","date":"2026-10-11","month":"October","place":"NANNOOR","pickup":1000,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":4500,"totalExpense":2000,"balance":2500},
+      {"id":"oct_6","type":"TRIP","date":"2026-10-13","month":"October","place":"NEERVILAKOM","pickup":1200,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":4500,"totalExpense":2200,"balance":2300},
+      {"id":"oct_12","type":"TRIP","date":"2026-10-13","month":"October","place":"OTHERA","pickup":1000,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":4500,"totalExpense":2000,"balance":2500},
+      {"id":"oct_18","type":"EXPENSE","date":"2026-10-31","month":"October","place":"EXPENSE","particular":"PICKUP FOR TRANSPORTING BED","amount":500},
+      {"id":"oct_19","type":"EXPENSE","date":"2026-10-31","month":"October","place":"EXPENSE","particular":"SEVABHARATHI PLOT CLEANING","amount":5850},
+      {"id":"nov_0","type":"TRIP","date":"2026-11-06","month":"November","place":"ERAVIPEROOR","pickup":1200,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":6000,"totalExpense":2200,"balance":3800},
+      {"id":"nov_7","type":"TRIP","date":"2026-11-11","month":"November","place":"PALA","pickup":1000,"serviceCharge":500,"extraCost":0,"extraLabel":"","totalIncome":5000,"totalExpense":1500,"balance":3500},
+      {"id":"nov_14","type":"EXPENSE","date":"2026-11-11","month":"November","place":"EXPENSE","particular":"SECRETARY ADVANCE","amount":2500},
+      {"id":"nov_16","type":"EXPENSE","date":"2026-11-11","month":"November","place":"EXPENSE","particular":"LETTER HEAD","amount":750},
+      {"id":"nov_20","type":"TRIP","date":"2026-11-16","month":"November","place":"VALLAMKULAM","pickup":500,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":5000,"totalExpense":1500,"balance":3500},
+      {"id":"nov_27","type":"EXPENSE","date":"2026-11-16","month":"November","place":"EXPENSE","particular":"GENERATOR SERVICE","amount":1460},
+      {"id":"nov_29","type":"TRIP","date":"2026-11-18","month":"November","place":"POOVAPUZHA","pickup":1100,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":5000,"totalExpense":2100,"balance":2900},
+      {"id":"nov_36","type":"TRIP","date":"2026-11-21","month":"November","place":"KUTTOOR","pickup":1200,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":5000,"totalExpense":2200,"balance":2700},
+      {"id":"nov_43","type":"TRIP","date":"2026-11-27","month":"November","place":"POOVAPUZHA","pickup":1000,"serviceCharge":1000,"extraCost":0,"extraLabel":"","totalIncome":4500,"totalExpense":2000,"balance":2500}
+    ];
+
+    // ==================== LIVE CLOUD DATABASE & STATE ====================
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let appId = typeof __app_id !== 'undefined' ? __app_id : 'sevabharathi-2026-ledger';
+    let isSeeding = false;
+
+    let records = [];
+    let currentTab = 'entry';
+    let entryMode = 'TRIP';
+    let editingId = null;
+    let pendingDeleteId = null;
+    let ledgerTypeFilter = 'ALL';
+    let deferredInstallPrompt = null;
+
+    function setSyncStatus(state, label) {
+      const badge = document.getElementById('liveSyncBadge');
+      const dot = document.getElementById('liveSyncDot');
+      const text = document.getElementById('liveSyncText');
+      if (!badge || !dot || !text) return;
+
+      text.textContent = label;
+      if (state === 'LIVE') {
+        badge.className = 'inline-flex items-center gap-1 text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-2 py-0.5 rounded-full';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse';
+      } else if (state === 'SYNCING') {
+        badge.className = 'inline-flex items-center gap-1 text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30 px-2 py-0.5 rounded-full';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping';
+      } else {
+        badge.className = 'inline-flex items-center gap-1 text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-400/30 px-2 py-0.5 rounded-full';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-rose-400';
+      }
+    }
+
+    function getEntriesCollectionRef() {
+      return collection(db, 'artifacts', appId, 'public', 'data', COLLECTION_NAME);
+    }
+
+    function getEntryDocRef(docId) {
+      return doc(db, 'artifacts', appId, 'public', 'data', COLLECTION_NAME, docId);
+    }
+
+    async function seedInitial2026Records() {
+      if (!currentUser || isSeeding) return;
+      isSeeding = true;
+      setSyncStatus('SYNCING', 'SEEDING 2026 DATA...');
+      try {
+        const batch = writeBatch(db);
+        INITIAL_2026_RECORDS.forEach((rec) => {
+          batch.set(getEntryDocRef(rec.id), {
+            ...rec,
+            updatedAt: Date.now(),
+            updatedBy: currentUser.uid
+          });
+        });
+        await batch.commit();
+        showToast('Loaded all 105 original 2026 records!');
+      } catch (err) {
+        console.error('Error seeding initial records:', err);
+        setSyncStatus('ERROR', 'SYNC ERROR');
+      } finally {
+        isSeeding = false;
+      }
+    }
+
+    async function initLiveCloudSync() {
+      try {
+        if (typeof __firebase_config === 'undefined') {
+          records = JSON.parse(JSON.stringify(INITIAL_2026_RECORDS));
+          populateDatalists();
+          renderMaster();
+          setSyncStatus('ERROR', 'PREVIEW MODE');
+          return;
+        }
+
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        // Rule 3: Authenticate FIRST before any Firestore query
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          const cred = await signInWithCustomToken(auth, __initial_auth_token);
+          currentUser = cred.user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          currentUser = cred.user;
+        }
+
+        if (!currentUser) return;
+        const idBadge = document.getElementById('deviceUserIdBadge');
+        if (idBadge) idBadge.textContent = `Device ID: ${currentUser.uid}`;
+
+        // Rule 1 & Rule 2: Simple collection query on strict public path, sort/filter in JS
+        const colRef = getEntriesCollectionRef();
+        onSnapshot(
+          colRef,
+          async (snapshot) => {
+            if (snapshot.empty && !isSeeding) {
+              await seedInitial2026Records();
+              return;
+            }
+            const fetched = [];
+            snapshot.forEach((docSnap) => {
+              fetched.push({ id: docSnap.id, ...docSnap.data() });
+            });
+            records = fetched;
+            setSyncStatus('LIVE', `LIVE SYNC • ${records.length}`);
+            populateDatalists();
+            if (currentTab === 'ledger') renderLedger();
+            if (currentTab === 'master') renderMaster();
+          },
+          (error) => {
+            console.error('Live sync error:', error);
+            setSyncStatus('ERROR', 'OFFLINE / RETRYING');
+            showToast('Live sync interrupted. Check connection.');
+          }
+        );
+      } catch (err) {
+        console.error('Cloud initialization error:', err);
+        records = JSON.parse(JSON.stringify(INITIAL_2026_RECORDS));
+        populateDatalists();
+        renderMaster();
+        setSyncStatus('ERROR', 'SYNC UNAVAILABLE');
+      }
+    }
+
+    // ==================== PWA INSTALL PROMPT HANDLING ====================
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+
+    function handleInstallClick() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        deferredInstallPrompt.userChoice.then(() => {
+          deferredInstallPrompt = null;
+        });
+      } else {
+        document.getElementById('installModal').classList.remove('hidden');
+      }
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    // ==================== HELPERS & CALCULATIONS ====================
+    function formatINR(num) {
+      const n = Number(num) || 0;
+      return '₹' + n.toLocaleString('en-IN');
+    }
+
+    function getMonthNameFromDate(dateStr) {
+      if (!dateStr || dateStr.length < 7) return 'December';
+      const monthIdx = parseInt(dateStr.split('-')[1], 10) - 1;
+      return MONTHS[monthIdx] || 'December';
+    }
+
+    function formatDisplayDate(dateStr) {
+      if (!dateStr) return '';
+      const parts = dateStr.split('-');
+      if (parts.length !== 3) return dateStr;
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+
+    function getTodayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function showToast(msg) {
+      const banner = document.getElementById('toastBanner');
+      document.getElementById('toastText').textContent = msg;
+      banner.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 2800);
+    }
+
+    // Rock-solid monthly & annual aggregation matching Excel formulas
+    function computeSummaryByMonth() {
+      const monthStats = MONTHS.map((m) => ({
+        month: m,
+        income: 0,
+        expense: 0,
+        balance: 0,
+        trips: 0
+      }));
+
+      records.forEach((rec) => {
+        const mIdx = MONTHS.indexOf(rec.month);
+        if (mIdx === -1) return;
+        if (rec.type === 'TRIP') {
+          monthStats[mIdx].income += Number(rec.totalIncome) || 0;
+          monthStats[mIdx].expense += Number(rec.totalExpense) || 0;
+          monthStats[mIdx].trips += 1;
+        } else if (rec.type === 'EXPENSE') {
+          monthStats[mIdx].expense += Number(rec.amount) || 0;
+        }
+      });
+
+      let yearIncome = 0;
+      let yearExpense = 0;
+      let yearTrips = 0;
+
+      monthStats.forEach((st) => {
+        st.balance = st.income - st.expense;
+        yearIncome += st.income;
+        yearExpense += st.expense;
+        yearTrips += st.trips;
+      });
+
+      return {
+        months: monthStats,
+        yearIncome,
+        yearExpense,
+        yearBalance: yearIncome - yearExpense,
+        yearTrips
+      };
+    }
+
+    function populateDatalists() {
+      const placesSet = new Set([
+        'POOVAPUZHA', 'NANNOOR', 'OTHERA', 'KAVIYOOR', 'VALLAMKULAM',
+        'NEERVILAKOM', 'KUTTOOR', 'NJAALIKANDAM', 'THENGELI', 'ALAPADU'
+      ]);
+      const particularsSet = new Set([
+        'TYRE EMI', 'MOBILE RECHARGE', 'KSEB BILL', 'GENERATOR SERVICE',
+        'BOUQUET', 'WATER BILL', 'DIESEL / PETROL'
+      ]);
+
+      records.forEach((r) => {
+        if (r.type === 'TRIP' && r.place) placesSet.add(r.place.toUpperCase());
+        if (r.type === 'EXPENSE' && r.particular) particularsSet.add(r.particular.toUpperCase());
+      });
+
+      const placesList = document.getElementById('placesList');
+      placesList.innerHTML = Array.from(placesSet).sort()
+        .map((p) => `<option value="${p}"></option>`).join('');
+
+      const particularsList = document.getElementById('particularsList');
+      particularsList.innerHTML = Array.from(particularsSet).sort()
+        .map((p) => `<option value="${p}"></option>`).join('');
+    }
+
+    // ==================== NAVIGATION & ENTRY MODES ====================
+    function switchTab(tab) {
+      currentTab = tab;
+      ['entry', 'ledger', 'master', 'export'].forEach((t) => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+        const navBtn = document.getElementById(`nav-${t}`);
+        if (t === tab) {
+          navBtn.className = 'min-h-[54px] rounded-2xl flex flex-col items-center justify-center gap-1 text-orange-600 bg-orange-50 font-bold transition';
+        } else {
+          navBtn.className = 'min-h-[54px] rounded-2xl flex flex-col items-center justify-center gap-1 text-slate-500 font-semibold transition';
+        }
+      });
+
+      if (tab === 'ledger') renderLedger();
+      if (tab === 'master') renderMaster();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function setEntryMode(mode) {
+      entryMode = mode;
+      const btnTrip = document.getElementById('btnModeTrip');
+      const btnExp = document.getElementById('btnModeExpense');
+      const formTrip = document.getElementById('tripForm');
+      const formExp = document.getElementById('expenseForm');
+
+      if (mode === 'TRIP') {
+        btnTrip.className = 'min-h-[48px] rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition bg-orange-600 text-white shadow';
+        btnExp.className = 'min-h-[48px] rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition text-slate-700 hover:bg-white/60';
+        formTrip.classList.remove('hidden');
+        formExp.classList.add('hidden');
+      } else {
+        btnExp.className = 'min-h-[48px] rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition bg-slate-900 text-white shadow';
+        btnTrip.className = 'min-h-[48px] rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition text-slate-700 hover:bg-white/60';
+        formExp.classList.remove('hidden');
+        formTrip.classList.add('hidden');
+      }
+    }
+
+    function fillInput(id, val) {
+      const el = document.getElementById(id);
+      el.value = val;
+      el.focus();
+    }
+
+    function setNum(id, val) {
+      const el = document.getElementById(id);
+      el.value = val;
+      recalcTripLive();
+    }
+
+    function updateTripMonthBadge() {
+      const d = document.getElementById('tripDate').value;
+      document.getElementById('tripMonthBadge').textContent = `${getMonthNameFromDate(d)} 2026`;
+    }
+
+    function updateExpMonthBadge() {
+      const d = document.getElementById('expDate').value;
+      document.getElementById('expMonthBadge').textContent = `${getMonthNameFromDate(d)} 2026`;
+    }
+
+    function recalcTripLive() {
+      const inc = Number(document.getElementById('tripIncome').value) || 0;
+      const pickup = Number(document.getElementById('tripPickup').value) || 0;
+      const service = Number(document.getElementById('tripService').value) || 0;
+      const extra = Number(document.getElementById('tripExtraCost').value) || 0;
+      const exp = pickup + service + extra;
+      const bal = inc - exp;
+
+      document.getElementById('liveTripIncome').textContent = formatINR(inc);
+      document.getElementById('liveTripExpense').textContent = formatINR(exp);
+      document.getElementById('liveTripBalance').textContent = formatINR(bal);
+    }
+
+    // ==================== CREATE / EDIT / DELETE RECORDS (LIVE SYNC) ====================
+    async function saveTripEntry(e) {
+      e.preventDefault();
+      const date = document.getElementById('tripDate').value;
+      const place = document.getElementById('tripPlace').value.trim().toUpperCase();
+      if (!date || !place) return;
+
+      const totalIncome = Number(document.getElementById('tripIncome').value) || 0;
+      const pickup = Number(document.getElementById('tripPickup').value) || 0;
+      const serviceCharge = Number(document.getElementById('tripService').value) || 0;
+      const extraCost = Number(document.getElementById('tripExtraCost').value) || 0;
+      const extraLabel = document.getElementById('tripExtraLabel').value.trim().toUpperCase();
+      const totalExpense = pickup + serviceCharge + extraCost;
+      const balance = totalIncome - totalExpense;
+      const month = getMonthNameFromDate(date);
+      const docId = editingId || ('trip_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6));
+
+      const entryObj = {
+        id: docId,
+        type: 'TRIP',
+        date,
+        month,
+        place,
+        pickup,
+        serviceCharge,
+        extraCost,
+        extraLabel,
+        totalIncome,
+        totalExpense,
+        balance,
+        updatedAt: Date.now(),
+        updatedBy: currentUser ? currentUser.uid : 'local'
+      };
+
+      const wasEditing = Boolean(editingId);
+      if (wasEditing) {
+        cancelEdit();
+      } else {
+        resetTripFormDefaults();
+      }
+
+      if (!db || !currentUser) {
+        const idx = records.findIndex((r) => r.id === docId);
+        if (idx !== -1) records[idx] = entryObj;
+        else records.push(entryObj);
+        populateDatalists();
+        showToast(wasEditing ? `Updated trip: ${place}` : `Saved trip: ${place}`);
+        return;
+      }
+
+      setSyncStatus('SYNCING', 'SAVING LIVE...');
+      try {
+        await setDoc(getEntryDocRef(docId), entryObj);
+        showToast(wasEditing ? `Synced update: ${place} (${month})` : `Live saved: ${place} • ${formatINR(balance)} net`);
+      } catch (err) {
+        console.error('Error saving trip to live ledger:', err);
+        setSyncStatus('ERROR', 'SAVE FAILED');
+        showToast('Failed to save to cloud. Please retry.');
+      }
+    }
+
+    async function saveExpenseEntry(e) {
+      e.preventDefault();
+      const date = document.getElementById('expDate').value;
+      const particular = document.getElementById('expParticular').value.trim().toUpperCase();
+      const amount = Number(document.getElementById('expAmount').value) || 0;
+      if (!date || !particular || amount <= 0) return;
+
+      const month = getMonthNameFromDate(date);
+      const docId = editingId || ('exp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6));
+
+      const entryObj = {
+        id: docId,
+        type: 'EXPENSE',
+        date,
+        month,
+        place: 'EXPENSE',
+        particular,
+        amount,
+        updatedAt: Date.now(),
+        updatedBy: currentUser ? currentUser.uid : 'local'
+      };
+
+      const wasEditing = Boolean(editingId);
+      if (wasEditing) {
+        cancelEdit();
+      } else {
+        resetExpenseFormDefaults();
+      }
+
+      if (!db || !currentUser) {
+        const idx = records.findIndex((r) => r.id === docId);
+        if (idx !== -1) records[idx] = entryObj;
+        else records.push(entryObj);
+        populateDatalists();
+        showToast(wasEditing ? `Updated expense: ${particular}` : `Saved expense: ${particular}`);
+        return;
+      }
+
+      setSyncStatus('SYNCING', 'SAVING LIVE...');
+      try {
+        await setDoc(getEntryDocRef(docId), entryObj);
+        showToast(wasEditing ? `Synced update: ${particular}` : `Live saved: ${particular} (${formatINR(amount)})`);
+      } catch (err) {
+        console.error('Error saving expense to live ledger:', err);
+        setSyncStatus('ERROR', 'SAVE FAILED');
+        showToast('Failed to save to cloud. Please retry.');
+      }
+    }
+
+    function resetTripFormDefaults() {
+      document.getElementById('tripPlace').value = '';
+      document.getElementById('tripIncome').value = 4000;
+      document.getElementById('tripPickup').value = 1000;
+      document.getElementById('tripService').value = 1000;
+      document.getElementById('tripExtraCost').value = 0;
+      document.getElementById('tripExtraLabel').value = '';
+      recalcTripLive();
+    }
+
+    function resetExpenseFormDefaults() {
+      document.getElementById('expParticular').value = '';
+      document.getElementById('expAmount').value = '';
+    }
+
+    function startEditEntry(id) {
+      const rec = records.find((r) => r.id === id);
+      if (!rec) return;
+
+      editingId = id;
+      switchTab('entry');
+      document.getElementById('editModeBanner').classList.remove('hidden');
+
+      if (rec.type === 'TRIP') {
+        setEntryMode('TRIP');
+        document.getElementById('editModeLabel').textContent = `${rec.place} (${formatDisplayDate(rec.date)})`;
+        document.getElementById('tripDate').value = rec.date;
+        document.getElementById('tripPlace').value = rec.place;
+        document.getElementById('tripIncome').value = rec.totalIncome;
+        document.getElementById('tripPickup').value = rec.pickup;
+        document.getElementById('tripService').value = rec.serviceCharge;
+        document.getElementById('tripExtraCost').value = rec.extraCost || 0;
+        document.getElementById('tripExtraLabel').value = rec.extraLabel || '';
+        document.getElementById('btnSaveTrip').querySelector('span').textContent = 'Update Trip Entry';
+        updateTripMonthBadge();
+        recalcTripLive();
+      } else {
+        setEntryMode('EXPENSE');
+        document.getElementById('editModeLabel').textContent = `${rec.particular} (${formatDisplayDate(rec.date)})`;
+        document.getElementById('expDate').value = rec.date;
+        document.getElementById('expParticular').value = rec.particular;
+        document.getElementById('expAmount').value = rec.amount;
+        document.getElementById('btnSaveExpense').querySelector('span').textContent = 'Update General Expense';
+        updateExpMonthBadge();
+      }
+    }
+
+    function cancelEdit() {
+      editingId = null;
+      document.getElementById('editModeBanner').classList.add('hidden');
+      document.getElementById('btnSaveTrip').querySelector('span').textContent = 'Save Trip Entry';
+      document.getElementById('btnSaveExpense').querySelector('span').textContent = 'Save General Expense';
+      resetTripFormDefaults();
+      resetExpenseFormDefaults();
+    }
+
+    function askDeleteEntry(id) {
+      const rec = records.find((r) => r.id === id);
+      if (!rec) return;
+      pendingDeleteId = id;
+      const label = rec.type === 'TRIP'
+        ? `${rec.place} (${formatDisplayDate(rec.date)})`
+        : `${rec.particular} - ${formatINR(rec.amount)}`;
+      document.getElementById('deleteModalDesc').textContent = `Delete "${label}" from the 2026 live ledger?`;
+      document.getElementById('deleteModal').classList.remove('hidden');
+    }
+
+    async function confirmDeleteEntry() {
+      if (!pendingDeleteId) return;
+      const targetId = pendingDeleteId;
+      pendingDeleteId = null;
+      closeModal('deleteModal');
+
+      if (!db || !currentUser) {
+        records = records.filter((r) => r.id !== targetId);
+        renderLedger();
+        renderMaster();
+        showToast('Entry deleted');
+        return;
+      }
+
+      setSyncStatus('SYNCING', 'DELETING...');
+      try {
+        await deleteDoc(getEntryDocRef(targetId));
+        showToast('Deleted from live ledger');
+      } catch (err) {
+        console.error('Error deleting record:', err);
+        setSyncStatus('ERROR', 'DELETE FAILED');
+        showToast('Could not delete entry. Try again.');
+      }
+    }
+
+    // ==================== RENDER MONTHLY LEDGER ====================
+    function setLedgerTypeFilter(type) {
+      ledgerTypeFilter = type;
+      const pills = {
+        ALL: document.getElementById('filterPillAll'),
+        TRIP: document.getElementById('filterPillTrip'),
+        EXPENSE: document.getElementById('filterPillExp')
+      };
+      Object.keys(pills).forEach((k) => {
+        pills[k].className = k === type
+          ? 'flex-1 min-h-[40px] rounded-xl text-xs font-bold bg-slate-900 text-white'
+          : 'flex-1 min-h-[40px] rounded-xl text-xs font-bold bg-slate-100 text-slate-700';
+      });
+      renderLedger();
+    }
+
+    function renderLedger() {
+      const monthFilter = document.getElementById('ledgerMonthFilter').value;
+      const search = document.getElementById('ledgerSearch').value.trim().toUpperCase();
+
+      // Filter by month first to compute accurate Month Summary Cards
+      const monthRecords = records.filter((r) => monthFilter === 'ALL' || r.month === monthFilter);
+
+      let sumIncome = 0;
+      let sumExpense = 0;
+      let sumTrips = 0;
+
+      monthRecords.forEach((r) => {
+        if (r.type === 'TRIP') {
+          sumIncome += Number(r.totalIncome) || 0;
+          sumExpense += Number(r.totalExpense) || 0;
+          sumTrips += 1;
+        } else {
+          sumExpense += Number(r.amount) || 0;
+        }
+      });
+
+      const sumBalance = sumIncome - sumExpense;
+      document.getElementById('ledgerSumIncome').textContent = formatINR(sumIncome);
+      document.getElementById('ledgerSumExpense').textContent = formatINR(sumExpense);
+      document.getElementById('ledgerSumBalance').textContent = formatINR(sumBalance);
+      document.getElementById('ledgerSumTrips').textContent = sumTrips;
+
+      // Apply Type & Search filters for list display
+      const visible = monthRecords
+        .filter((r) => ledgerTypeFilter === 'ALL' || r.type === ledgerTypeFilter)
+        .filter((r) => {
+          if (!search) return true;
+          const hay = `${r.place || ''} ${r.particular || ''} ${r.extraLabel || ''} ${r.date}`.toUpperCase();
+          return hay.includes(search);
+        })
+        .sort((a, b) => a.date.localeCompare(b.date));
+
+      const container = document.getElementById('ledgerListContainer');
+      if (visible.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-3xl p-8 text-center border border-slate-200/80">
+            <p class="text-sm font-bold text-slate-700">No entries found</p>
+            <p class="text-xs text-slate-400 mt-1">Change month filter or tap "+ New Entry" to add a record.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = visible.map((r) => {
+        if (r.type === 'TRIP') {
+          const extraBadge = r.extraCost > 0 || r.extraLabel
+            ? `<span class="inline-block bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-md">+ ${r.extraLabel || 'EXTRA'}: ${formatINR(r.extraCost)}</span>`
+            : '';
+          return `
+            <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-[11px] font-extrabold bg-orange-100 text-orange-700 px-2 py-0.5 rounded-md">TRIP</span>
+                    <span class="text-xs font-bold text-slate-500">${formatDisplayDate(r.date)}</span>
+                  </div>
+                  <h4 class="text-base font-extrabold text-slate-900 mt-1">${r.place}</h4>
+                  ${extraBadge}
+                </div>
+                <div class="text-right shrink-0">
+                  <p class="text-[11px] font-semibold text-slate-400">Net Balance</p>
+                  <p class="text-base font-extrabold text-emerald-600">${formatINR(r.balance)}</p>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-4 gap-1 bg-slate-50 rounded-xl p-2 text-center border border-slate-100">
+                <div>
+                  <p class="text-[10px] text-slate-400 font-semibold">Income</p>
+                  <p class="text-xs font-extrabold text-slate-800">${formatINR(r.totalIncome)}</p>
+                </div>
+                <div>
+                  <p class="text-[10px] text-slate-400 font-semibold">Pickup</p>
+                  <p class="text-xs font-bold text-slate-700">${formatINR(r.pickup)}</p>
+                </div>
+                <div>
+                  <p class="text-[10px] text-slate-400 font-semibold">Service</p>
+                  <p class="text-xs font-bold text-slate-700">${formatINR(r.serviceCharge)}</p>
+                </div>
+                <div>
+                  <p class="text-[10px] text-slate-400 font-semibold">Total Exp</p>
+                  <p class="text-xs font-extrabold text-rose-600">${formatINR(r.totalExpense)}</p>
+                </div>
+              </div>
+
+              <div class="flex justify-end gap-2 pt-0.5">
+                <button type="button" onclick="startEditEntry('${r.id}')" class="min-h-[38px] px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Edit</button>
+                <button type="button" onclick="askDeleteEntry('${r.id}')" class="min-h-[38px] px-3.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold">Delete</button>
+              </div>
+            </div>
+          `;
+        } else {
+          return `
+            <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="text-[11px] font-extrabold bg-rose-100 text-rose-700 px-2 py-0.5 rounded-md">EXPENSE</span>
+                  <span class="text-xs font-bold text-slate-500">${formatDisplayDate(r.date)}</span>
+                </div>
+                <h4 class="text-sm font-extrabold text-slate-900 mt-1 break-words">${r.particular}</h4>
+              </div>
+
+              <div class="flex flex-col items-end gap-2 shrink-0">
+                <p class="text-base font-extrabold text-rose-600">-${formatINR(r.amount)}</p>
+                <div class="flex gap-1.5">
+                  <button type="button" onclick="startEditEntry('${r.id}')" class="min-h-[36px] px-3 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Edit</button>
+                  <button type="button" onclick="askDeleteEntry('${r.id}')" class="min-h-[36px] px-3 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold">Delete</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+      }).join('');
+    }
+
+    // ==================== RENDER MASTER SUMMARY ====================
+    function renderMaster() {
+      const summary = computeSummaryByMonth();
+
+      document.getElementById('masterYearTripsBadge').textContent = `${summary.yearTrips} Trips`;
+      document.getElementById('masterYearIncome').textContent = formatINR(summary.yearIncome);
+      document.getElementById('masterYearExpense').textContent = formatINR(summary.yearExpense);
+      document.getElementById('masterYearBalance').textContent = formatINR(summary.yearBalance);
+
+      // Visual Bar Breakdown
+      const maxVal = Math.max(
+        1,
+        ...summary.months.map((m) => Math.max(m.income, m.expense))
+      );
+
+      document.getElementById('masterBarsContainer').innerHTML = summary.months.map((m) => {
+        const incPct = Math.round((m.income / maxVal) * 100);
+        const expPct = Math.round((m.expense / maxVal) * 100);
+        return `
+          <div onclick="jumpToMonthLedger('${m.month}')" class="cursor-pointer active:opacity-80">
+            <div class="flex justify-between text-[11px] font-bold mb-1">
+              <span class="text-slate-700">${m.month.slice(0, 3)} <span class="text-slate-400 font-medium">(${m.trips} trips)</span></span>
+              <span class="${m.balance >= 0 ? 'text-emerald-700' : 'text-rose-700'}">Bal: ${formatINR(m.balance)}</span>
+            </div>
+            <div class="space-y-1">
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full bg-emerald-500 rounded-full" style="width: ${incPct}%"></div>
+              </div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full bg-rose-500 rounded-full" style="width: ${expPct}%"></div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 12-Month Master Table
+      document.getElementById('masterTableBody').innerHTML = summary.months.map((m) => `
+        <tr onclick="jumpToMonthLedger('${m.month}')" class="hover:bg-orange-50/60 active:bg-orange-100 cursor-pointer">
+          <td class="py-3 px-3 font-bold text-slate-900">${m.month}</td>
+          <td class="py-3 px-2 text-right text-emerald-700">${m.income.toLocaleString('en-IN')}</td>
+          <td class="py-3 px-2 text-right text-rose-600">${m.expense.toLocaleString('en-IN')}</td>
+          <td class="py-3 px-2 text-right font-extrabold ${m.balance >= 0 ? 'text-slate-900' : 'text-rose-700'}">${m.balance.toLocaleString('en-IN')}</td>
+          <td class="py-3 px-3 text-center">
+            <span class="inline-block bg-slate-100 text-slate-800 px-2 py-0.5 rounded-md font-bold">${m.trips}</span>
+          </td>
+        </tr>
+      `).join('');
+
+      document.getElementById('masterTableFoot').innerHTML = `
+        <tr>
+          <td class="py-3 px-3 uppercase tracking-wider">Year Total</td>
+          <td class="py-3 px-2 text-right text-emerald-400">${summary.yearIncome.toLocaleString('en-IN')}</td>
+          <td class="py-3 px-2 text-right text-rose-400">${summary.yearExpense.toLocaleString('en-IN')}</td>
+          <td class="py-3 px-2 text-right text-orange-400">${summary.yearBalance.toLocaleString('en-IN')}</td>
+          <td class="py-3 px-3 text-center">${summary.yearTrips}</td>
+        </tr>
+      `;
+    }
+
+    function jumpToMonthLedger(monthName) {
+      document.getElementById('ledgerMonthFilter').value = monthName;
+      switchTab('ledger');
+    }
+
+    // ==================== EXPORT 13-SHEET EXCEL (.XLSX) & BACKUP ====================
+    function exportToExcel() {
+      if (typeof XLSX === 'undefined') {
+        showToast('Excel library loading, please try again.');
+        return;
+      }
+
+      const wb = XLSX.utils.book_new();
+      const summary = computeSummaryByMonth();
+
+      // Sheet 1: Master
+      const masterRows = [
+        ['SEVABHARATHI FREEZER & AMBULANCE SERVICE - 2026 MASTER LEDGER'],
+        [],
+        ['MONTH', 'TOTAL INCOME', 'TOTAL EXPENSE', 'BALANCE', 'TOTAL TRIPS']
+      ];
+      summary.months.forEach((m) => {
+        masterRows.push([m.month.toUpperCase(), m.income, m.expense, m.balance, m.trips]);
+      });
+      masterRows.push([]);
+      masterRows.push([
+        'TOTAL',
+        summary.yearIncome,
+        summary.yearExpense,
+        summary.yearBalance,
+        summary.yearTrips
+      ]);
+
+      const masterWs = XLSX.utils.aoa_to_sheet(masterRows);
+      masterWs['!cols'] = [{ wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 14 }];
+      XLSX.utils.book_append_sheet(wb, masterWs, 'Master');
+
+      // Sheets 2 to 13: January through December
+      MONTHS.forEach((monthName) => {
+        const mRecs = records
+          .filter((r) => r.month === monthName)
+          .sort((a, b) => a.date.localeCompare(b.date));
+
+        const rows = [
+          [`SEVABHARATHI FREEZER & AMBULANCE - ${monthName.toUpperCase()} 2026`],
+          [],
+          ['DATE', 'TYPE', 'PLACE / PARTICULAR', 'PICKUP', 'SERVICE CHARGE', 'EXTRA / DETAILS', 'TOTAL INCOME', 'TOTAL EXPENSE', 'BALANCE']
+        ];
+
+        let mIncome = 0;
+        let mExpense = 0;
+        let mTrips = 0;
+
+        mRecs.forEach((r) => {
+          if (r.type === 'TRIP') {
+            mIncome += Number(r.totalIncome) || 0;
+            mExpense += Number(r.totalExpense) || 0;
+            mTrips += 1;
+            const extraDetail = r.extraCost > 0
+              ? `${r.extraLabel ? r.extraLabel + ': ' : ''}${r.extraCost}`
+              : (r.extraLabel || '');
+            rows.push([
+              formatDisplayDate(r.date),
+              'TRIP',
+              r.place,
+              r.pickup,
+              r.serviceCharge,
+              extraDetail,
+              r.totalIncome,
+              r.totalExpense,
+              r.balance
+            ]);
+          } else {
+            mExpense += Number(r.amount) || 0;
+            rows.push([
+              formatDisplayDate(r.date),
+              'EXPENSE',
+              r.particular,
+              0,
+              0,
+              r.particular,
+              0,
+              r.amount,
+              -Number(r.amount)
+            ]);
+          }
+        });
+
+        rows.push([]);
+        rows.push([
+          'MONTH TOTAL',
+          `${mTrips} TRIPS`,
+          '',
+          '',
+          '',
+          '',
+          mIncome,
+          mExpense,
+          mIncome - mExpense
+        ]);
+
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        ws['!cols'] = [
+          { wch: 13 }, { wch: 10 }, { wch: 30 }, { wch: 10 },
+          { wch: 15 }, { wch: 24 }, { wch: 14 }, { wch: 14 }, { wch: 14 }
+        ];
+        XLSX.utils.book_append_sheet(wb, ws, monthName);
+      });
+
+      XLSX.writeFile(wb, '2026_SEVABHARATHI_FREEZER.xlsx');
+      showToast('Downloaded 13-sheet Excel workbook!');
+    }
+
+    function downloadJsonBackup() {
+      const dataStr = JSON.stringify(records, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `sevabharathi_2026_backup_${getTodayISO()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('JSON backup downloaded!');
+    }
+
+    function restoreJsonBackup(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed)) throw new Error('Invalid format');
+
+          if (!db || !currentUser) {
+            records = parsed;
+            populateDatalists();
+            renderLedger();
+            renderMaster();
+            showToast(`Restored ${records.length} records!`);
+            return;
+          }
+
+          setSyncStatus('SYNCING', 'RESTORING LIVE...');
+          const batch = writeBatch(db);
+          records.forEach((oldRec) => {
+            batch.delete(getEntryDocRef(oldRec.id));
+          });
+          parsed.forEach((rec, idx) => {
+            const docId = rec.id || `restored_${Date.now()}_${idx}`;
+            batch.set(getEntryDocRef(docId), {
+              ...rec,
+              id: docId,
+              updatedAt: Date.now(),
+              updatedBy: currentUser.uid
+            });
+          });
+          await batch.commit();
+          showToast(`Live restored ${parsed.length} records to all devices!`);
+        } catch (err) {
+          console.error('JSON restore error:', err);
+          showToast('Invalid JSON backup file.');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function openResetModal() {
+      document.getElementById('resetModal').classList.remove('hidden');
+    }
+
+    async function confirmResetData() {
+      closeModal('resetModal');
+      if (!db || !currentUser) {
+        records = JSON.parse(JSON.stringify(INITIAL_2026_RECORDS));
+        populateDatalists();
+        renderLedger();
+        renderMaster();
+        showToast('Reset to original 2026 Excel dataset!');
+        return;
+      }
+
+      setSyncStatus('SYNCING', 'RESETTING LIVE...');
+      try {
+        const batch = writeBatch(db);
+        records.forEach((oldRec) => {
+          batch.delete(getEntryDocRef(oldRec.id));
+        });
+        INITIAL_2026_RECORDS.forEach((rec) => {
+          batch.set(getEntryDocRef(rec.id), {
+            ...rec,
+            updatedAt: Date.now(),
+            updatedBy: currentUser.uid
+          });
+        });
+        await batch.commit();
+        showToast('All devices reset to original 105 records!');
+      } catch (err) {
+        console.error('Error resetting live dataset:', err);
+        setSyncStatus('ERROR', 'RESET FAILED');
+        showToast('Reset failed. Please try again.');
+      }
+    }
+
+    // ==================== EXPOSE FUNCTIONS TO GLOBAL WINDOW ====================
+    window.handleInstallClick = handleInstallClick;
+    window.closeModal = closeModal;
+    window.switchTab = switchTab;
+    window.setEntryMode = setEntryMode;
+    window.fillInput = fillInput;
+    window.setNum = setNum;
+    window.updateTripMonthBadge = updateTripMonthBadge;
+    window.updateExpMonthBadge = updateExpMonthBadge;
+    window.recalcTripLive = recalcTripLive;
+    window.saveTripEntry = saveTripEntry;
+    window.saveExpenseEntry = saveExpenseEntry;
+    window.startEditEntry = startEditEntry;
+    window.cancelEdit = cancelEdit;
+    window.askDeleteEntry = askDeleteEntry;
+    window.confirmDeleteEntry = confirmDeleteEntry;
+    window.setLedgerTypeFilter = setLedgerTypeFilter;
+    window.renderLedger = renderLedger;
+    window.jumpToMonthLedger = jumpToMonthLedger;
+    window.exportToExcel = exportToExcel;
+    window.downloadJsonBackup = downloadJsonBackup;
+    window.restoreJsonBackup = restoreJsonBackup;
+    window.openResetModal = openResetModal;
+    window.confirmResetData = confirmResetData;
+
+    // ==================== INITIALIZATION ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      const today = getTodayISO();
+      document.getElementById('tripDate').value = today;
+      document.getElementById('expDate').value = today;
+      updateTripMonthBadge();
+      updateExpMonthBadge();
+      recalcTripLive();
+      initLiveCloudSync();
+    });
+  </script>
+</body>
+</html>
